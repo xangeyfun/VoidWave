@@ -4,7 +4,6 @@ import ipaddress
 import json
 import os
 import secrets
-import shutil
 import sqlite3
 import subprocess
 import time
@@ -473,7 +472,13 @@ def _backup_current(suffix=""):
     ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     name = f"database_{ts}{suffix}.db"
     dst = BACKUP_DIR / name
-    shutil.copy2(src, dst)
+    source = sqlite3.connect(src.resolve().as_uri() + "?mode=ro", uri=True)
+    target = sqlite3.connect(dst)
+    try:
+        source.backup(target)
+    finally:
+        target.close()
+        source.close()
     return dst, None
 
 
