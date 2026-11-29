@@ -1,4 +1,5 @@
 import datetime
+import sqlite3
 import time
 
 import pytest
@@ -6,6 +7,7 @@ import pytest
 import app as webapp
 import utils
 from admin import constants as admin_constants
+from admin import helpers as admin_helpers
 
 G = 9001
 U = 9002
@@ -235,3 +237,47 @@ def test_admin_vote_constants_match_utils_and_app():
     assert admin_constants.ADMIN_VOTE_SITE_COOLDOWN == webapp.VOTE_SITE_COOLDOWN
     assert admin_constants.ADMIN_VOTE_BADGES == utils.VOTE_BADGES
     assert admin_constants.ADMIN_VOTE_BADGES == webapp.VOTE_BADGE_TIERS
+
+
+def test_backup_current_includes_uncheckpointed_wal_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(admin_helpers, "BACKUP_DIR", tmp_path / "backups")
+
+    conn = sqlite3.connect("database.db")
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("CREATE TABLE backup_probe (value TEXT)")
+        conn.execute("INSERT INTO backup_probe VALUES ('wal row')")
+        conn.commit()
+        assert (tmp_path / "database.db-wal").exists()
+
+        dst, err = admin_helpers._backup_current()
+        assert err is None
+
+        backup = sqlite3.connect(dst)
+        try:
+            assert backup.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+            assert backup.execute("SELECT value FROM backup_probe").fetchall() == [("wal row",)]
+        finally:
+            backup.close()
+    finally:
+        conn.close()
+
+
+def test_prune_backups_keeps_newest_files(tmp_path, monkeypatch):
+    backup_dir = tmp_path / "backups"
+    backup_dir.mkdir()
+    monkeypatch.setattr(admin_helpers, "BACKUP_DIR", backup_dir)
+    monkeypatch.setattr(admin_helpers, "KEEP_BACKUPS", 2)
+
+    names = [
+        "database_2026-11-29_00-00-00.db",
+        "database_2026-11-29_01-00-00.db",
+        "database_2026-11-29_02-00-00.db",
+        "database_2026-11-29_03-00-00.db",
+        "database_2026-11-29_04-00-00.db",
+    ]
+    for name in names:
+        (backup_dir / name).write_text("x")
+
+    assert admin_helpers._prune_backups() == 3
+    assert sorted(path.name for path in backup_dir.glob("database_*.db")) == names[-2:]
