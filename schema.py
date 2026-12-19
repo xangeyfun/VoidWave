@@ -368,6 +368,12 @@ def create_schema(conn):
         pass
     conn.commit()
 
+    try:
+        cur.execute("ALTER TABLE user_prefs ADD COLUMN ai_language TEXT")
+    except sqlite3.OperationalError:
+        pass
+    conn.commit()
+
     cur.execute("""
     CREATE TABLE IF NOT EXISTS user_stats_daily (
         guild_id INTEGER NOT NULL,
