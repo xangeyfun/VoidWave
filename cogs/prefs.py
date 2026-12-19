@@ -5,7 +5,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from utils import get_user_pref, set_user_pref
+from utils import AI_LANGUAGES, get_user_pref, normalize_ai_language, set_user_pref
 
 logger = logging.getLogger("cogs.prefs")
 
@@ -18,6 +18,7 @@ MUSIC_SOURCES = {
 
 _PREF_LABELS = {
     "default_hidden": ("Private replies", lambda v: "on" if v else "off"),
+    "ai_language": ("AI language", lambda v: "Auto (match your language)" if not v or v == "Auto" else v),
     "music_source": ("Music source", lambda v: MUSIC_SOURCES.get(v or "auto", v or "auto")),
     "music_autoplay": ("Autoplay on play", lambda v: "on" if v else "off"),
     "music_volume": ("Playback volume", lambda v: f"{v}%" if v else ("30% (default)" if v is None else "off")),
@@ -130,6 +131,48 @@ class PrefsCog(commands.Cog):
             message = "Search auto pick is now **off**. `/music play` will show the search picker when there are several results."
         await interaction.response.send_message(message, ephemeral=True)
         logger.info("%s set music search auto pick to %s", interaction.user, "on" if enabled else "off")
+
+    @discord.app_commands.allowed_installs(guilds=True, users=True)
+    @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @prefs.command(name="ai-language", description="Set the language VoidWave AI should reply in")
+    @app_commands.describe(language="Pick a language, or type one. Use Auto to match your language.")
+    async def prefs_language(self, interaction: discord.Interaction, language: str):
+        chosen = normalize_ai_language(language)
+        if not chosen:
+            await interaction.response.send_message("Please pick a language, or use `Auto`.", ephemeral=True)
+            return
+
+        if chosen == "Auto":
+            set_user_pref(interaction.user.id, ai_language=None)
+            await interaction.response.send_message(
+                "AI language is now **Auto**. VoidWave will try to reply in the language you use. 🌍",
+                ephemeral=True,
+            )
+            logger.info("%s set AI language to auto", interaction.user)
+            return
+
+        set_user_pref(interaction.user.id, ai_language=chosen)
+        await interaction.response.send_message(
+            f"AI language is now **{chosen}**. VoidWave will try to reply in {chosen} from now on. 🌍\n"
+            "> Small note: the AI model is small, so it can still make mistakes sometimes.",
+            ephemeral=True,
+        )
+        logger.info("%s set AI language to %s", interaction.user, chosen)
+
+    @prefs_language.autocomplete("language")
+    async def prefs_language_autocomplete(self, interaction: discord.Interaction, current: str):
+        current = (current or "").strip().lower()
+        options = ["Auto"] + AI_LANGUAGES
+        if not current:
+            matches = options[:25]
+        else:
+            matches = [lang for lang in options if current in lang.lower()][:25]
+            if not matches:
+                # let people pick their typed value if it is a real custom language name
+                custom = normalize_ai_language(current)
+                if custom and custom != "Auto":
+                    matches = [custom]
+        return [app_commands.Choice(name=lang, value=lang) for lang in matches[:25]]
 
 
 async def setup(bot):
