@@ -267,20 +267,31 @@ class EventsCog(commands.Cog):
         if os.getenv("DEBUG") == "true":
             logger.message("from %s in %s%s: %s [%s] [%s] [%s]", message.author, message.guild.name if message.guild else 'DM', '/' + message.channel.name if message.guild else '', message.content, message.attachments[0].url if message.attachments else '', message.embeds[0].url if message.embeds else '', message.stickers[0].url if message.stickers else '')
 
-        if isinstance(message.channel, discord.DMChannel):
-            await self.relay_dm_feedback(message)
-            return
-
+        bot_id = self.bot.user.id if self.bot.user else 1442229230384709752
         message_reference = False
 
         if message.reference and message.reference.message_id:
-            try:
-                ref_msg = await message.channel.fetch_message(message.reference.message_id)
-            except (discord.NotFound, discord.HTTPException):
-                ref_msg = None
-            message_reference = (ref_msg.author.id == 1442229230384709752 and "What's your answer? Feel free to share your thoughts, stories, or hot takes!" not in ref_msg.content and ref_msg.content) if ref_msg else False
+            ref_msg = message.reference.resolved if isinstance(message.reference.resolved, discord.Message) else None
+            if ref_msg is None:
+                try:
+                    ref_msg = await message.channel.fetch_message(message.reference.message_id)
+                except (discord.NotFound, discord.HTTPException):
+                    ref_msg = None
+            message_reference = bool(
+                ref_msg
+                and ref_msg.author.id == bot_id
+                and "What's your answer? Feel free to share your thoughts, stories, or hot takes!" not in (ref_msg.content or "")
+            )
 
-        if f"<@{self.bot.user.id}>" in message.content or message_reference or message.channel.id == 1494361038420709466:
+        is_ai_trigger = f"<@{bot_id}>" in message.content or f"<@!{bot_id}>" in message.content or message_reference or message.channel.id == 1494361038420709466
+
+        if isinstance(message.channel, discord.DMChannel):
+            if not is_ai_trigger:
+                await self.relay_dm_feedback(message)
+                return
+            # In DMs, treat plain replies/mentions to the bot as AI chat.
+
+        if is_ai_trigger:
             server_ai, user_ai = await asyncio.to_thread(
                 _fetch_ai_prefs,
                 message.guild.id if message.guild else None,
@@ -291,7 +302,7 @@ class EventsCog(commands.Cog):
                 return
 
             if user_ai == 0:
-                if message_reference or f"<@{self.bot.user.id}>" in message.content:
+                if message_reference or f"<@{bot_id}>" in message.content:
                     try:
                         await message.reply("AI replies are off for you. Run `/aitoggle` to turn them back on.", delete_after=6)
                     except discord.errors.HTTPException:
@@ -310,7 +321,7 @@ class EventsCog(commands.Cog):
                 await message.reply(f"VoidWave is busy right now. Try again in a bit! (Queue: `{len(llm_queue_size) + 1}`)")
                 return
 
-            msg = message.content.replace("<@1442229230384709752>", "").strip()
+            msg = message.content.replace(f"<@{bot_id}>", "").replace(f"<@!{bot_id}>", "").strip()
             msg = msg.replace("--stats", "").strip()
 
             for mention in message.mentions:
