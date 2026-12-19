@@ -1,6 +1,7 @@
 import asyncio
 import io
 import logging
+import os
 import sys
 import tempfile
 import time
@@ -183,7 +184,8 @@ class AICog(commands.Cog):
 
         if new_value:
             await interaction.response.send_message(
-                "AI replies are now **on** for you. Mention the bot or reply to it and VoidWave will respond. 💜",
+                "AI replies are now **on** for you. Mention the bot or reply to it and VoidWave will respond. 💜\n"
+                "> Tip: use `/prefs ai-language` if you want AI replies in a specific language.",
                 ephemeral=True,
             )
         else:
@@ -192,6 +194,42 @@ class AICog(commands.Cog):
                 "Run `/aitoggle` anytime to turn them back on.",
                 ephemeral=True,
             )
+
+    @discord.app_commands.allowed_installs(guilds=True, users=True)
+    @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @discord.app_commands.command(name="aiinfo", description="Show info about VoidWave AI and its limits")
+    async def aiinfo(self, interaction: discord.Interaction):
+        model = os.getenv("MODEL", "llama3.2:3b")
+        embed = discord.Embed(
+            title="VoidWave AI info",
+            description=(
+                "VoidWave AI runs on my own server using Ollama (self hosted). "
+                "It is meant to be fun and helpful, but it has limits."
+            ),
+            color=VOIDWAVE_COLOR,
+        )
+        embed.add_field(name="Model", value=f"`{model}` (small 3B model)", inline=False)
+        embed.add_field(
+            name="What to expect",
+            value=(
+                "- Answers can be wrong or a bit weird sometimes\n"
+                "- It can drift off topic or make stuff up\n"
+                "- It may answer in the wrong language once in a while\n"
+                "- It can be slower when the model is waking up"
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="Tips",
+            value=(
+                "- Use `/prefs ai-language` to set your AI reply language\n"
+                "- Use `/aitoggle` to turn AI replies on or off\n"
+                "- Use `/help` for bot commands (the AI may guess wrong)"
+            ),
+            inline=False,
+        )
+        embed.set_footer(text="Self hosted AI. No third party AI service.")
+        await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @discord.app_commands.allowed_installs(guilds=True, users=True)
     @discord.app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
