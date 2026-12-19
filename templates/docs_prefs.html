@@ -2,11 +2,11 @@
 
 {% block docs_page_title %}User Preferences{% endblock %}
 
-{% block docs_meta_description %}VoidWave user preferences guide: save your defaults for private replies, music source, playback volume, autoplay, search auto pick, and reminder timezone, repeat, time of day and delivery channel.{% endblock %}
+{% block docs_meta_description %}VoidWave user preferences guide: save your defaults for private replies, AI language, music source, playback volume, autoplay, search auto pick, and reminder timezone, repeat, time of day and delivery channel.{% endblock %}
 
 {% block docs_og_url %}/docs/prefs{% endblock %}
 {% block docs_og_title %}User Preferences Guide{% endblock %}
-{% block docs_og_description %}Save your default settings once and skip them later: private replies, music source, volume, autoplay and search auto pick, and reminder timezone, repeat, time of day and delivery channel.{% endblock %}
+{% block docs_og_description %}Save your default settings once and skip them later: private replies, AI language, music source, volume, autoplay and search auto pick, and reminder timezone, repeat, time of day and delivery channel.{% endblock %}
 
 {% block docs_hero_title %}User Preferences{% endblock %}
 {% block docs_hero_lead %}Set how VoidWave behaves towards you once, then use simpler commands. Defaults apply everywhere you use the bot and are yours alone.{% endblock %}
@@ -29,7 +29,7 @@
             <code>/prefs view</code>
             <span class="doc-tag">servers, DMs and private channels</span>
         </div>
-        <p class="doc-cmd-desc">Shows every saved default: private replies, music source, playback volume, autoplay on play, search auto pick, and reminder timezone, repeat, time of day and delivery channel. Only you can see the response.</p>
+        <p class="doc-cmd-desc">Shows every saved default: private replies, AI language, music source, playback volume, autoplay on play, search auto pick, and reminder timezone, repeat, time of day and delivery channel. Only you can see the response.</p>
     </div>
 
     <div class="doc-cmd">
@@ -50,6 +50,30 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+    </div>
+
+    <div class="doc-cmd">
+        <div class="doc-cmd-head">
+            <code>/prefs ai-language</code>
+            <span class="doc-tag">servers, DMs and private channels</span>
+        </div>
+        <p class="doc-cmd-desc">Sets the language VoidWave AI should use when replying to you. This applies to <code>/ai</code> and to mention or reply AI chats. Pick <code>Auto</code> to clear it and let VoidWave match the language you use.</p>
+        <div class="doc-cmd-widgets">
+            <div class="doc-widget">
+                <div class="doc-widget-label">Parameters</div>
+                <table class="doc-params">
+                    <tbody>
+                        <tr>
+                            <td><code>language</code></td>
+                            <td>Language name (for example <code>Vietnamese</code> or <code>English</code>). Type to filter the list, or choose <code>Auto</code> to clear. Required.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="doc-callout">
+            <p><strong>Note:</strong> VoidWave uses a small self hosted AI model. It will try to follow your language, but it can still slip up sometimes.</p>
         </div>
     </div>
 
