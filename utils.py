@@ -341,6 +341,7 @@ _PREF_COLUMNS = {
     "remind_time": "TEXT",
     "remind_tz": "TEXT",
     "remind_recurring": "TEXT",
+    "ai_language": "TEXT",
 }
 
 
@@ -742,15 +743,67 @@ def log_stats(bot):
     logger.info("Stats snapshot logged (%s guilds, %s members, %s XP)", total_guilds, total_members, total_xp)
 
 
+AI_LANGUAGE_AUTO = "auto"
+AI_LANGUAGE_ALIASES = {"auto": "Auto", "none": "Auto", "off": "Auto", "default": "Auto"}
+AI_LANGUAGES = [
+    "Afrikaans", "Albanian", "Amharic", "Arabic", "Armenian", "Azerbaijani",
+    "Basque", "Belarusian", "Bengali", "Bosnian", "Bulgarian", "Burmese",
+    "Catalan", "Cebuano", "Chinese (Simplified)", "Chinese (Traditional)", "Croatian", "Czech",
+    "Danish", "Dutch",
+    "English", "Esperanto", "Estonian",
+    "Filipino", "Finnish", "French",
+    "Galician", "Georgian", "German", "Greek", "Gujarati",
+    "Haitian Creole", "Hausa", "Hawaiian", "Hebrew", "Hindi", "Hmong", "Hungarian",
+    "Icelandic", "Igbo", "Indonesian", "Irish", "Italian",
+    "Japanese", "Javanese",
+    "Kannada", "Kazakh", "Khmer", "Kinyarwanda", "Korean", "Kurdish", "Kyrgyz",
+    "Lao", "Latin", "Latvian", "Lithuanian", "Luxembourgish",
+    "Macedonian", "Malagasy", "Malay", "Malayalam", "Maltese", "Maori", "Marathi", "Mongolian",
+    "Nepali", "Norwegian",
+    "Odia",
+    "Pashto", "Persian", "Polish", "Portuguese", "Punjabi",
+    "Romanian", "Russian",
+    "Samoan", "Scots Gaelic", "Serbian", "Sesotho", "Shona", "Sindhi", "Sinhala", "Slovak", "Slovenian", "Somali", "Spanish", "Sundanese", "Swahili", "Swedish",
+    "Tajik", "Tamil", "Tatar", "Telugu", "Thai", "Turkish", "Turkmen",
+    "Ukrainian", "Urdu", "Uyghur", "Uzbek",
+    "Vietnamese",
+    "Welsh",
+    "Xhosa",
+    "Yiddish", "Yoruba",
+    "Zulu",
+]
+
+
+def normalize_ai_language(value):
+    if value is None:
+        return None
+    cleaned = str(value).replace("<|", "").replace("|>", "").strip()
+    cleaned = " ".join(cleaned.split())
+    if not cleaned:
+        return None
+    alias = AI_LANGUAGE_ALIASES.get(cleaned.lower())
+    if alias:
+        return alias
+    return cleaned[:40]
+
+
+def ai_language_instruction(value):
+    language = normalize_ai_language(value)
+    if not language or language == "Auto":
+        return "Reply in the same language the user uses."
+    return f"Reply in {language}."
+
+
 async def get_llm_response(msg, display_name, user_id, reply_info=None):
     start = time.time()
+    language = await asyncio.to_thread(get_user_pref, user_id, "ai_language")
     for attempt in range(5):
-        reply, info = await asyncio.to_thread(ask_llm, msg, display_name, user_id, reply_info)
+        reply, info = await asyncio.to_thread(ask_llm, msg, display_name, user_id, reply_info, language)
 
         if reply and reply.strip() and isinstance(reply, str):
             if user_id not in ai_tip_sent:
                 ai_tip_sent.add(user_id)
-                reply += "\n> Don't like the AI? Turn it off with `/aitoggle`"
+                reply += "\n> Tip: use `/aitoggle` to turn AI replies off, or `/prefs ai-language` to set your AI language."
             if time.time() - start >= SLOW_RESPONSE_THRESHOLD:
                 reply += ("\n\n> This was a bit slow because the model was still starting up.\n"
                           "> This might be the first response, next ones should be much faster!")
