@@ -24,7 +24,7 @@ def get_prompt(name="default"):
 def sanitize(text):
     return (text.replace("<|", "").replace("|>", "").strip())
 
-def ask_llm(prompt, username, user_id, reply_info=None):
+def ask_llm(prompt, username, user_id, reply_info=None, language=None):
     start = time.time()
     max_tokens = 250
 
@@ -41,10 +41,17 @@ def ask_llm(prompt, username, user_id, reply_info=None):
 
     now = datetime.now(ZoneInfo("Europe/Amsterdam")).strftime("It is %A, %B %d, %Y, %H:%M:%S %Z (UTC%z)")
 
+    language = (language or "").replace("<|", "").replace("|>", "").strip()[:40]
+    if not language or language.lower() in {"auto", "none", "off", "default"}:
+        language_instruction = "Reply in the same language the user uses."
+    else:
+        language_instruction = f"Reply in {language}."
+
     prompt = get_prompt(PROMPT_NAME).format(
         username=username,
         now=now,
         context_block=context_block,
+        language_instruction=language_instruction,
         user_message=user_message,
     )
 
