@@ -2,7 +2,7 @@
 
 {% block docs_page_title %}AI chat{% endblock %}
 
-{% block docs_meta_description %}Chat with VoidWave's self hosted AI. How to talk to it, per user and per server controls, cooldowns, and usage stats.{% endblock %}
+{% block docs_meta_description %}Chat with VoidWave's self hosted AI. How to talk to it, per user and per server controls, language settings, cooldowns, and limits.{% endblock %}
 
 {% block docs_og_url %}/docs/ai-chat{% endblock %}
 {% block docs_og_title %}AI Chat Guide{% endblock %}
@@ -15,6 +15,10 @@
 
 <div class="docs-intro-block">
     <p class="docs-lead">The AI lives on VoidWave's own hardware through Ollama. Prompts and replies are handled locally and are never sent to third party AI providers. You can talk to it anywhere the bot works: servers, DMs, and private channels.</p>
+</div>
+
+<div class="doc-callout">
+    <p><strong>Small model heads up:</strong> VoidWave uses a small 3B model. It can be fun and helpful, but it may be wrong, drift off topic, make things up, or answer in the wrong language sometimes. Use <code>/prefs ai-language</code> to set your preferred AI language.</p>
 </div>
 
 <!-- ------------------------------------------------------------------ -->
@@ -133,6 +137,35 @@
                         <tr>
                             <td><code>enabled</code></td>
                             <td><code>True</code> or <code>False</code> to set it explicitly. Leave it out to flip the current state.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="doc-cmd">
+        <div class="doc-cmd-head">
+            <code>/aiinfo</code>
+            <span class="doc-tag">servers, DMs and private channels</span>
+        </div>
+        <p class="doc-cmd-desc">Shows which AI model VoidWave uses and what its limits are. Useful if replies feel slow, wrong, or in the wrong language.</p>
+    </div>
+
+    <div class="doc-cmd">
+        <div class="doc-cmd-head">
+            <code>/prefs ai-language</code>
+            <span class="doc-tag">servers, DMs and private channels</span>
+        </div>
+        <p class="doc-cmd-desc">Sets the language VoidWave AI should reply in for you. Pick a language from the list (type to filter), or pick <code>Auto</code> to clear it. Your choice is saved across servers and DMs.</p>
+        <div class="doc-cmd-widgets">
+            <div class="doc-widget">
+                <div class="doc-widget-label">Parameters</div>
+                <table class="doc-params">
+                    <tbody>
+                        <tr>
+                            <td><code>language</code></td>
+                            <td>Language name, or <code>Auto</code> to match the language you use. Required.</td>
                         </tr>
                     </tbody>
                 </table>
