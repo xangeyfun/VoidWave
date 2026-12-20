@@ -208,23 +208,31 @@ class AICog(commands.Cog):
             ),
             color=VOIDWAVE_COLOR,
         )
-        embed.add_field(name="Model", value=f"`{model}` (small 3B model)", inline=False)
+        embed.add_field(name="Model", value=f"`{model}`", inline=False)
         embed.add_field(
-            name="What to expect",
+            name="Start here",
             value=(
-                "- Answers can be wrong or a bit weird sometimes\n"
-                "- It can drift off topic or make stuff up\n"
-                "- It may answer in the wrong language once in a while\n"
-                "- It can be slower when the model is waking up"
+                "Use `/ai <message>`, mention VoidWave, or reply to a VoidWave message. "
+                "Works in servers, DMs, and private channels. "
+                "Read `/help` first for commands, setup basics, and what VoidWave can do. "
+                "The AI can guess wrong, so trust `/help`."
             ),
             inline=False,
         )
         embed.add_field(
-            name="Tips",
+            name="Limits and context",
             value=(
-                "- Use `/prefs ai-language` to set your AI reply language\n"
-                "- Use `/aitoggle` to turn AI replies on or off\n"
-                "- Use `/help` for bot commands (the AI may guess wrong)"
+                "15s cooldown, shared queue of 10, 250 token replies, one at a time, 120s timeout. "
+                "No long term memory. It sees your message and replied to message text. "
+                "Images are not read."
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="Controls and privacy",
+            value=(
+                "`/aitoggle`, `/prefs ai-language`, `/config ai toggle` for admins, and "
+                "`/ai <message> stats:true` for timings. Self hosted via Ollama, no third party AI service."
             ),
             inline=False,
         )
