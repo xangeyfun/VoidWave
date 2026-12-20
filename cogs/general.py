@@ -288,7 +288,7 @@ class GeneralCog(commands.Cog):
                     "`/vote` - Vote on Top.gg and Discord List for 2x XP\n"
                     "`/vote-remind` - Toggle vote reminders\n"
                     "`/ai <message>` - Chat with the AI\n"
-                    "`/aiinfo` - Info about the AI model and its limits\n"
+                    "`/aiinfo` shows AI details and limits, and points to `/help`\n"
                     "`/aitoggle [enabled]` - Turn AI replies on or off for yourself\n"
                     "`/kirkify <image> [hidden]` - Kirkify an image with AI (Kirk swap)\n"
                     "`/userinfo <user>` - Look up a user (account, roles, server, permissions, profile)\n"
