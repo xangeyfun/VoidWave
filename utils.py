@@ -803,7 +803,7 @@ async def get_llm_response(msg, display_name, user_id, reply_info=None):
         if reply and reply.strip() and isinstance(reply, str):
             if user_id not in ai_tip_sent:
                 ai_tip_sent.add(user_id)
-                reply += "\n> Tip: use `/aitoggle` to turn AI replies off, or `/prefs ai-language` to set your AI language."
+                reply += "\n> Tip: use `/aitoggle` to turn AI replies off, or `/prefs ai-language` to set your AI language. Check `/aiinfo` for AI details and `/help` for commands."
             if time.time() - start >= SLOW_RESPONSE_THRESHOLD:
                 reply += ("\n\n> This was a bit slow because the model was still starting up.\n"
                           "> This might be the first response, next ones should be much faster!")
@@ -1059,6 +1059,8 @@ def _do_message_xp(guild_id, user_id, display_name, username, avatar_key, conten
 
 
 async def add_message_xp(bot, message):
+    if not message.guild:
+        return
     guild_id = message.guild.id
     user_id = message.author.id
     avatar_key = message.author.avatar.key if message.author.avatar else None
