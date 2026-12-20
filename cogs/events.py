@@ -357,14 +357,15 @@ class EventsCog(commands.Cog):
             if position > 0:
                 await message.reply(f"You are queued! Position in queue: **{position}**", delete_after=3)
 
-        try:
-            await add_message_xp(self.bot, message)
+        if message.guild:
+            try:
+                await add_message_xp(self.bot, message)
 
-        except Exception as e:
-            e = str(e)
-            trace = traceback.format_exc()
-            logger.error("Failed to process message for leveling: %s\n```\n%s```", e, trace)
-            return
+            except Exception as e:
+                e = str(e)
+                trace = traceback.format_exc()
+                logger.error("Failed to process message for leveling: %s\n```\n%s```", e, trace)
+                return
 
     async def relay_dm_feedback(self, message):
         if is_blocked(message.author.id, "feedback"):
