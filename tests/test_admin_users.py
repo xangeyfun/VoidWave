@@ -281,3 +281,113 @@ def test_prune_backups_keeps_newest_files(tmp_path, monkeypatch):
 
     assert admin_helpers._prune_backups() == 3
     assert sorted(path.name for path in backup_dir.glob("database_*.db")) == names[-2:]
+
+
+def test_admin_user_edit_shows_remove_stats(admin_client):
+    _seed_user()
+
+    resp = admin_client.get(_url())
+
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    for text in (
+        "Remove Stats",
+        'value="remove_stats"',
+        'name="remove_xp"',
+        'name="remove_messages"',
+        'name="remove_vc"',
+        'name="remove_levels"',
+    ):
+        assert text in html
+
+
+def test_admin_user_edit_removes_messages_vc_and_xp(admin_client):
+    _seed_user()
+
+    resp = _post(
+        admin_client,
+        action="remove_stats",
+        remove_messages="5",
+        remove_vc="10",
+        remove_xp="100",
+    )
+
+    assert resp.status_code == 200
+    assert "Stats removed." in resp.get_data(as_text=True)
+    conn = utils.get_db()
+    try:
+        row = conn.execute(
+            "SELECT * FROM users WHERE guild_id=? AND user_id=?", (G, U)
+        ).fetchone()
+    finally:
+        conn.close()
+
+    assert row["total_messages"] == 15
+    assert row["total_messages_xp"] == 15
+    assert row["vc_minutes"] == 20
+    assert row["vc_xp_minutes"] == 10
+    assert row["total_xp"] == 400
+    assert (row["level"], row["progress"], row["out_of"]) == (3, 40, 160)
+
+
+def test_admin_user_edit_remove_levels_recalculates(admin_client):
+    _seed_user()
+
+    resp = _post(admin_client, action="remove_stats", remove_levels="2")
+
+    assert resp.status_code == 200
+    conn = utils.get_db()
+    try:
+        row = conn.execute(
+            "SELECT * FROM users WHERE guild_id=? AND user_id=?", (G, U)
+        ).fetchone()
+    finally:
+        conn.close()
+
+    assert row["total_xp"] == 200
+    assert (row["level"], row["progress"], row["out_of"]) == (1, 100, 120)
+
+
+def test_admin_user_edit_remove_clamps_at_zero(admin_client):
+    _seed_user()
+
+    resp = _post(
+        admin_client,
+        action="remove_stats",
+        remove_xp="99999",
+        remove_messages="999",
+        remove_vc="999",
+        remove_levels="99",
+    )
+
+    assert resp.status_code == 200
+    assert "Stats removed." in resp.get_data(as_text=True)
+    conn = utils.get_db()
+    try:
+        row = conn.execute(
+            "SELECT * FROM users WHERE guild_id=? AND user_id=?", (G, U)
+        ).fetchone()
+    finally:
+        conn.close()
+
+    assert (row["level"], row["progress"], row["out_of"], row["total_xp"]) == (0, 0, 100, 0)
+    assert (row["total_messages"], row["total_messages_xp"]) == (0, 0)
+    assert (row["vc_minutes"], row["vc_xp_minutes"]) == (0, 0)
+
+
+def test_admin_user_edit_remove_rejects_empty(admin_client):
+    _seed_user()
+
+    resp = _post(admin_client, action="remove_stats")
+
+    assert resp.status_code == 200
+    assert "Enter at least one value greater than 0 to remove." in resp.get_data(as_text=True)
+    conn = utils.get_db()
+    try:
+        row = conn.execute(
+            "SELECT * FROM users WHERE guild_id=? AND user_id=?", (G, U)
+        ).fetchone()
+    finally:
+        conn.close()
+    assert row["total_xp"] == 500
+    assert row["total_messages"] == 20
