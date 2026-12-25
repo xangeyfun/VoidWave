@@ -169,6 +169,7 @@ def block_user(user_id):
         conn.close()
 
     block_map = {b["feature"]: b for b in current_blocks}
+    prefill = [f for f in request.args.getlist("prefill") if f in BLOCK_FEATURES]
 
     return render_template(
         "admin_block_user.html",
@@ -178,6 +179,7 @@ def block_user(user_id):
         guild_rows=guild_rows,
         current_blocks=current_blocks,
         block_map=block_map,
+        prefill=prefill,
         features=BLOCK_FEATURES,
         durations=BLOCK_DURATIONS,
         saved=form_saved,
