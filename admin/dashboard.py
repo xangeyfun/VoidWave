@@ -5,6 +5,7 @@ from pathlib import Path
 from flask import flash, jsonify, redirect, render_template, request, url_for
 
 from . import admin_bp
+from .antifarm import get_antifarm_summary
 from .health import _run_checks
 from .helpers import (
     _bot_status,
@@ -106,8 +107,28 @@ def dashboard():
             {"ts": e["ts"], "action": e["action"], "detail": e["detail"][:60]}
             for e in (_parse_log_line(line) for line in recent_logs)
         ]
+
+        now_ts = int(time.time())
+        try:
+            antifarm_hidden = scalar("SELECT COUNT(*) FROM antifarm_hidden")
+        except Exception:
+            antifarm_hidden = 0
+        antifarm = {
+            "vc_blocks": scalar(
+                "SELECT COUNT(*) FROM user_blocks WHERE feature='vc' AND (expires_at IS NULL OR expires_at > ?)",
+                (now_ts,),
+            ),
+            "leveling_blocks": scalar(
+                "SELECT COUNT(*) FROM user_blocks WHERE feature='leveling' AND (expires_at IS NULL OR expires_at > ?)",
+                (now_ts,),
+            ),
+            "hidden": antifarm_hidden,
+        }
     finally:
         conn.close()
+
+    antifarm_summary = get_antifarm_summary("high")
+    antifarm.update(antifarm_summary)
 
     checks = _run_checks()
     fail_count = sum(1 for c in checks if not c["ok"])
@@ -148,6 +169,7 @@ def dashboard():
         recent_actions=recent_actions,
         stale_users=stale,
         ratings=ratings,
+        antifarm=antifarm,
     )
 
 
