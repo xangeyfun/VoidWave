@@ -26,7 +26,7 @@ def sanitize(text):
 
 def ask_llm(prompt, username, user_id, reply_info=None, language=None):
     start = time.time()
-    max_tokens = 250
+    max_tokens = 400
 
     user_message = prompt.replace("<|", "").replace("|>", "")
 
