@@ -18,6 +18,7 @@ from .constants import (
 from .helpers import (
     _clear_cache,
     _db,
+    _level_from_total_xp,
     _log,
     _normalize_progress,
     _parse_int,
@@ -71,6 +72,26 @@ def _apply_grant(user, xp, messages, vc, levels):
         total_xp += out_of
         level += 1
         out_of = 100 + level * 20
+
+    return (level, progress, out_of, total_xp,
+            total_messages, total_messages_xp, vc_minutes, vc_xp_minutes)
+
+
+def _apply_removal(user, xp, messages, vc, levels):
+    level = max(0, user["level"])
+    total_xp = max(0, user["total_xp"])
+
+    for _ in range(min(levels, level)):
+        level -= 1
+        total_xp = max(0, total_xp - (100 + level * 20))
+    total_xp = max(0, total_xp - xp)
+    level, progress, out_of = _level_from_total_xp(total_xp)
+
+    total_messages = max(0, user["total_messages"] - messages)
+    total_messages_xp = max(0, user["total_messages_xp"] - messages)
+
+    vc_minutes = max(0, user["vc_minutes"] - vc)
+    vc_xp_minutes = max(0, user["vc_xp_minutes"] - vc)
 
     return (level, progress, out_of, total_xp,
             total_messages, total_messages_xp, vc_minutes, vc_xp_minutes)
@@ -627,6 +648,43 @@ def user_edit(guild_id, user_id):
                     (guild_id, user_id)
                 ).fetchone()
                 return render_page(flash_msg="Stats added. Level, out_of, progress and totals updated.")
+
+            if action == "remove_stats":
+                try:
+                    xp = max(0, int(request.form.get("remove_xp") or 0))
+                    messages = max(0, int(request.form.get("remove_messages") or 0))
+                    vc = max(0, int(request.form.get("remove_vc") or 0))
+                    levels = max(0, int(request.form.get("remove_levels") or 0))
+                except (TypeError, ValueError):
+                    _log("USER REMOVE FAIL", f"bad value guild={guild_id} user={user_id}")
+                    return render_page(error="Remove values must be whole numbers.")
+
+                if not (xp or messages or vc or levels):
+                    return render_page(error="Enter at least one value greater than 0 to remove.")
+
+                level, progress, out_of, total_xp, total_messages, total_messages_xp, vc_minutes, vc_xp_minutes = _apply_removal(
+                    user, xp, messages, vc, levels
+                )
+
+                conn.execute(
+                    "UPDATE users SET level=?, progress=?, out_of=?, total_xp=?, "
+                    "total_messages=?, total_messages_xp=?, vc_minutes=?, vc_xp_minutes=? "
+                    "WHERE guild_id=? AND user_id=?",
+                    (level, progress, out_of, total_xp,
+                     total_messages, total_messages_xp, vc_minutes, vc_xp_minutes,
+                     guild_id, user_id)
+                )
+                conn.commit()
+                _clear_cache()
+
+                removed = {k: v for k, v in [("xp", xp), ("messages", messages),
+                                             ("vc", vc), ("levels", levels)] if v}
+                _log("USER REMOVE", f"guild={guild_id} user={user_id} {json.dumps(removed)}")
+                user = conn.execute(
+                    "SELECT * FROM users WHERE guild_id=? AND user_id=?",
+                    (guild_id, user_id)
+                ).fetchone()
+                return render_page(flash_msg="Stats removed. Level, out_of, progress and totals updated.")
 
             data = {}
             for field, ftype in USER_FIELDS.items():
