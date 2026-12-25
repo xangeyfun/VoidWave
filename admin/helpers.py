@@ -74,6 +74,14 @@ def _ensure_admin_tables():
             PRIMARY KEY (user_id, feature)
         )
         """)
+        conn.execute("""
+        CREATE TABLE IF NOT EXISTS antifarm_hidden (
+            guild_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            hidden_at INTEGER NOT NULL,
+            PRIMARY KEY (guild_id, user_id)
+        )
+        """)
         for column in ("expires_at INTEGER", "note TEXT"):
             try:
                 conn.execute(f"ALTER TABLE user_blocks ADD COLUMN {column}")
@@ -245,6 +253,17 @@ def _normalize_progress(level, progress, out_of):
         level += 1
         out_of = 100 + level * 20
     return level, progress, out_of
+
+
+def _level_from_total_xp(total_xp):
+    level = 0
+    remaining = max(0, total_xp)
+    while True:
+        out_of = 100 + level * 20
+        if remaining < out_of:
+            return level, remaining, out_of
+        remaining -= out_of
+        level += 1
 
 
 # ---------------------------------------------------------------------------
