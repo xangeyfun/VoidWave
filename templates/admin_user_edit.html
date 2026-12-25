@@ -78,6 +78,38 @@
             </form>
         </div>
 
+        <div class="admin-card" style="border-color: rgba(239,68,68,0.35); margin-bottom:1rem;">
+            <h2>Remove Stats</h2>
+            <p class="card-sub">Subtract XP, messages, voice time, or levels. Level, out_of, progress and totals are recalculated automatically; values clamp at 0.</p>
+            <form method="POST" action="{{ url_for('admin.user_edit', guild_id=user['guild_id'], user_id=user['user_id']) }}" class="admin-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="remove_stats">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>XP</label>
+                        <input type="number" name="remove_xp" min="0" step="1" value="" placeholder="- XP from total_xp">
+                        <div class="hint">Deducts from total_xp and recalculates level and progress.</div>
+                    </div>
+                    <div class="form-field">
+                        <label>Messages</label>
+                        <input type="number" name="remove_messages" min="0" step="1" value="" placeholder="- messages from total counts">
+                        <div class="hint">Subtracts from total_messages and total_messages_xp.</div>
+                    </div>
+                    <div class="form-field">
+                        <label>VC Minutes</label>
+                        <input type="number" name="remove_vc" min="0" step="1" value="" placeholder="- minutes from voice totals">
+                        <div class="hint">Subtracts from vc_minutes and vc_xp_minutes.</div>
+                    </div>
+                    <div class="form-field">
+                        <label>Levels</label>
+                        <input type="number" name="remove_levels" min="0" step="1" value="" placeholder="- levels from level">
+                        <div class="hint">Removes the XP needed for each level threshold from total_xp.</div>
+                    </div>
+                </div>
+                <button class="btn btn-danger btn-sm" type="submit" data-armed>Remove Stats</button>
+            </form>
+        </div>
+
         <div class="admin-card">
         <h2>Statistics</h2>
         <p class="card-sub">Progress must stay below <span class="mono">out_of</span>, or enable auto-fix.</p>
