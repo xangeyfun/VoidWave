@@ -75,7 +75,7 @@
         {% set cur = block_map.get(key) %}
         <div style="{{ '' if loop.first else 'border-top:1px solid var(--border-light);' }}padding:1rem 0;">
             <label style="display:flex;gap:0.7rem;align-items:flex-start;cursor:pointer;">
-                <input type="checkbox" name="features" value="{{ key }}" {% if cur %}checked{% endif %} style="accent-color: var(--primary); width:16px; height:16px; margin-top:3px; flex-shrink:0;">
+                <input type="checkbox" name="features" value="{{ key }}" {% if cur or (not saved and key in prefill) %}checked{% endif %} style="accent-color: var(--primary); width:16px; height:16px; margin-top:3px; flex-shrink:0;">
                 <span>
                     <strong>{{ label }}</strong> <span class="mono muted">({{ key }})</span>
                     {% if cur %}<span class="badge fail" {% if cur.expired %}style="opacity:.45;"{% endif %}>{{ 'expired' if cur.expired else 'blocked' }}</span>{% endif %}<br>
