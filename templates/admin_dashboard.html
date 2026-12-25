@@ -137,6 +137,14 @@
                 <span class="badge info">{{ "{:,}".format(data.level_roles) }}</span>
                 <span style="font-size:0.88rem;">Level roles</span>
             </div>
+            <div style="display:flex;align-items:center;gap:0.6rem;padding:0.5rem 0;">
+                <span class="badge {% if antifarm.flagged %}warn{% else %}ok{% endif %}">{{ "{:,}".format(antifarm.flagged) }}</span>
+                <span style="font-size:0.88rem;">Anti-Farm flagged <span class="muted">(high confidence, <a href="{{ url_for('admin.antifarm') }}" style="color:inherit;">open</a>)</span></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.6rem;padding:0.5rem 0;">
+                <span class="badge {% if antifarm.pairs %}warn{% else %}ok{% endif %}">{{ "{:,}".format(antifarm.pairs) }}</span>
+                <span style="font-size:0.88rem;">Suspicious VC pairs <span class="muted">({{ "{:,}".format(antifarm.hidden) }} hidden)</span></span>
+            </div>
         </div>
         <div style="margin-top:0.75rem;padding-top:0.6rem;border-top:1px solid var(--border-light);display:flex;justify-content:space-between;font-size:0.82rem;">
             <span class="muted">DB: {{ db_size|size }}</span>
