@@ -536,9 +536,9 @@ def _process_vc_ticks(records):
         for guild_id, members_in_channel, self_deaf, member_id, display_name, username, avatar_key in records:
             now = time.time()
             blocked = cur.execute(
-                "SELECT 1 FROM user_blocks WHERE user_id=? AND feature=? "
+                "SELECT 1 FROM user_blocks WHERE user_id=? AND feature IN ('leveling', 'vc') "
                 "AND (expires_at IS NULL OR expires_at > ?)",
-                (member_id, "leveling", int(now))
+                (member_id, int(now))
             ).fetchone()
             if blocked:
                 continue
