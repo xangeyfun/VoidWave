@@ -1,0 +1,318 @@
+{% extends "admin_base.html" %}
+{% block title %}Anti-Farm{% endblock %}
+{% block heading %}Anti-Farm / Cheat Detection{% endblock %}
+{% block subheading %}High-signal detection for VC alt-farming, message botting, XP anomalies, and suspicious accounts. Evidence only, not automatic bans.{% endblock %}
+{% block actions %}
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.antifarm', guild_id=selected_guild or '', view=view) }}">&#8635; Refresh</a>
+{% endblock %}
+
+{% block content %}
+<style>
+.af-stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 0.9rem; margin-bottom: 1rem; }
+.af-stat { background: var(--bg-card); border:1px solid var(--border-light); border-radius:14px; padding:1rem 1.1rem; }
+.af-stat .n { font-size:1.7rem; font-weight:800; line-height:1; }
+.af-stat .l { color:var(--text-muted); font-size:0.82rem; margin-top:0.35rem; }
+.af-stat .h { color:var(--text-muted); font-size:0.75rem; margin-top:0.25rem; }
+.af-filters { display:flex; flex-wrap:wrap; gap:0.75rem; align-items:end; }
+.af-filters .form-field { min-width: 180px; flex:1 1 180px; margin:0; }
+.af-filters .form-field.small { flex:0 0 160px; min-width:140px; }
+.af-section-head { display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; margin-bottom:0.9rem; flex-wrap:wrap; }
+.af-section-head h2 { margin:0; font-size:1.05rem; }
+.af-section-head p { margin:0.25rem 0 0; color:var(--text-muted); font-size:0.82rem; }
+.af-pair { border:1px solid var(--border-light); border-radius:14px; padding:1rem; background: rgba(255,255,255,0.02); margin-bottom:0.85rem; }
+.af-pair-top { display:flex; justify-content:space-between; gap:0.75rem; align-items:flex-start; flex-wrap:wrap; margin-bottom:0.85rem; }
+.af-pair-users { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:0.75rem; margin-bottom:0.85rem; }
+.af-userbox { border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:0.85rem; background: rgba(0,0,0,0.12); }
+.af-name { font-weight:700; font-size:0.95rem; word-break:break-word; }
+.af-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:0.75rem; color:var(--text-muted); word-break:break-all; }
+.af-meta { display:flex; flex-wrap:wrap; gap:0.35rem 0.8rem; margin-top:0.45rem; color:var(--text-muted); font-size:0.78rem; }
+.af-meta strong { color:var(--text); font-weight:600; }
+.af-reasons { margin:0; padding-left:1.1rem; color:var(--text-muted); font-size:0.8rem; line-height:1.55; }
+.af-reasons li { margin-bottom:0.2rem; }
+.af-actions { display:flex; flex-wrap:wrap; gap:0.45rem; margin-top:0.75rem; }
+.af-pill { display:inline-flex; align-items:center; gap:0.35rem; padding:0.28rem 0.6rem; border-radius:999px; font-size:0.72rem; font-weight:700; border:1px solid transparent; }
+.af-pill.critical { background: rgba(239,68,68,0.14); color:#fca5a5; border-color: rgba(239,68,68,0.25); }
+.af-pill.high { background: rgba(251,146,60,0.14); color:#fdba74; border-color: rgba(251,146,60,0.25); }
+.af-pill.medium { background: rgba(250,204,21,0.12); color:#fde68a; border-color: rgba(250,204,21,0.22); }
+.af-pill.low { background: rgba(148,163,184,0.12); color:#cbd5e1; border-color: rgba(148,163,184,0.2); }
+.af-pill.pair { background: rgba(192,132,252,0.12); color:#d8b4fe; border-color: rgba(192,132,252,0.22); }
+.af-usercard { border:1px solid var(--border-light); border-radius:14px; padding:1rem; background: rgba(255,255,255,0.02); margin-bottom:0.85rem; }
+.af-usercard-top { display:flex; justify-content:space-between; gap:0.8rem; align-items:flex-start; flex-wrap:wrap; }
+.af-user-main { min-width: 0; flex: 1 1 260px; }
+.af-user-stats { display:flex; flex-wrap:wrap; gap:0.45rem 1rem; margin-top:0.55rem; color:var(--text-muted); font-size:0.78rem; }
+.af-user-stats span strong { color:var(--text); }
+.af-flags { margin-top:0.85rem; display:grid; gap:0.55rem; }
+.af-flag { border-left:3px solid rgba(132,56,252,0.55); padding:0.2rem 0 0.2rem 0.7rem; }
+.af-flag .t { font-size:0.82rem; font-weight:700; color:var(--text); }
+.af-flag .d { font-size:0.76rem; color:var(--text-muted); margin-top:0.15rem; line-height:1.5; }
+.af-flag .k { font-size:0.67rem; text-transform:uppercase; letter-spacing:0.04em; color:#c4b5fd; margin-bottom:0.1rem; }
+.af-empty { padding:1.1rem; border:1px dashed var(--border-light); border-radius:12px; color:var(--text-muted); font-size:0.86rem; }
+.af-note { color:var(--text-muted); font-size:0.8rem; line-height:1.7; }
+.af-note code { font-size:0.78rem; }
+@media (max-width: 700px) { .af-filters .form-field, .af-filters .form-field.small { min-width: 100%; flex-basis:100%; } }
+</style>
+
+<div class="af-stats">
+    <div class="af-stat">
+        <div class="n">{{ summary.scanned }}</div>
+        <div class="l">Users scanned</div>
+        <div class="h">{% if selected_guild %}guild {{ selected_guild }}{% else %}all guilds{% endif %}</div>
+    </div>
+    <div class="af-stat">
+        <div class="n" style="color:#fbbf24;">{{ summary.flagged }}</div>
+        <div class="l">Flagged users</div>
+        <div class="h">{{ view == 'high' and 'high-confidence view' or ('score >= ' ~ min_score) }}</div>
+    </div>
+    <div class="af-stat">
+        <div class="n" style="color:#f87171;">{{ summary.critical + summary.high }}</div>
+        <div class="l">High / critical</div>
+        <div class="h">{{ summary.critical }} critical, {{ summary.high }} high</div>
+    </div>
+    <div class="af-stat">
+        <div class="n" style="color:#c084fc;">{{ summary.pairs }}</div>
+        <div class="l">Suspicious VC pairs</div>
+        <div class="h">{{ summary.hidden }} hidden</div>
+    </div>
+</div>
+
+<div class="admin-card">
+    <form method="GET" action="{{ url_for('admin.antifarm') }}" class="af-filters">
+        <div class="form-field">
+            <label>Guild</label>
+            <select name="guild_id">
+                <option value="" {% if not selected_guild %}selected{% endif %}>All guilds</option>
+                {% for g in guilds %}
+                <option value="{{ g.guild_id }}" {% if selected_guild == g.guild_id %}selected{% endif %}>{{ g.guild_id }} ({{ g.users }} users)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-field small">
+            <label>View</label>
+            <select name="view">
+                <option value="high" {% if view == 'high' %}selected{% endif %}>High confidence</option>
+                <option value="all" {% if view == 'all' %}selected{% endif %}>All flags</option>
+            </select>
+        </div>
+        <div class="form-field small">
+            <label>Max rows</label>
+            <select name="limit">
+                {% for n in [50, 100, 200, 500] %}
+                <option value="{{ n }}" {% if limit == n %}selected{% endif %}>{{ n }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-field small">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" type="submit">Apply</button>
+        </div>
+    </form>
+    <p class="muted" style="margin:0.75rem 0 0; font-size:0.78rem;">
+        {% if view == 'high' %}
+        Showing high-confidence cases only: near-constant VC presence, and exact VC-minute mirrors that also have a farming indicator (shell/alt account, message imbalance, young account, or constant presence). "All flags" shows weaker/noisier signals.
+        {% else %}
+        Showing all users whose score crosses the threshold. Expect more noise.
+        {% endif %}
+    </p>
+</div>
+
+<div class="admin-card" style="margin-top:1rem;">
+    <div class="af-section-head">
+        <div>
+            <h2>Suspicious VC pairs</h2>
+            <p>Same guild, near-identical VC totals / matching daily VC pattern. This is the main alt-farm signal.</p>
+        </div>
+        <span class="badge {% if pairs %}warn{% else %}ok{% endif %}">{{ pairs|length }} pair{{ '' if pairs|length == 1 else 's' }}</span>
+    </div>
+
+    {% if pairs %}
+        {% for p in pairs %}
+        <div class="af-pair">
+            <div class="af-pair-top">
+                <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                    <span class="af-pill {{ p.severity }}">{{ p.severity }} · {{ p.score }}</span>
+                    <span class="af-pill pair">VC mirror</span>
+                    <span class="muted" style="font-size:0.78rem;">Guild <span class="mono">{{ p.guild_id }}</span></span>
+                </div>
+                <div class="muted" style="font-size:0.78rem;">
+                    diff {{ p.diff }} min{% if p.common_days %} · {{ p.sim }}% daily pattern match ({{ p.common_days }} days){% endif %}
+                </div>
+            </div>
+
+            <div class="af-pair-users">
+                <div class="af-userbox">
+                    <div class="af-name">{{ p.a.display_name or p.a.username or p.a.user_id }}</div>
+                    <div class="af-id" data-copy="{{ p.a.user_id }}" title="Click to copy">{{ p.a.user_id }}</div>
+                    <div class="af-meta">
+                        <span><strong>{{ ((p.a.vc_minutes or 0) / 60)|round(1) }}h</strong> VC</span>
+                        <span><strong>{{ p.a.total_messages or 0 }}</strong> msgs</span>
+                        <span><strong>Lvl {{ p.a.level or 0 }}</strong></span>
+                        <span>Age <strong>{{ p.a_age }}</strong></span>
+                    </div>
+                    {% if p.a_blocks %}
+                    <div style="margin-top:0.45rem;">{% for b in p.a_blocks %}<span class="badge fail" style="font-size:0.65rem;">{{ b }}</span> {% endfor %}</div>
+                    {% endif %}
+                    <div class="af-actions">
+                        <a class="btn btn-warning btn-sm" href="{{ url_for('admin.block_user', user_id=p.a.user_id, prefill='vc') }}">Block VC</a>
+                        <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.block_user', user_id=p.a.user_id, prefill='leveling') }}">Block XP</a>
+                        <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.user_profile', user_id=p.a.user_id) }}">Profile</a>
+                        <form method="POST" action="{{ url_for('admin.antifarm_hide') }}" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="guild_id" value="{{ p.guild_id }}">
+                            <input type="hidden" name="user_id" value="{{ p.a.user_id }}">
+                            <input type="hidden" name="view" value="{{ view }}">
+                            <input type="hidden" name="selected_guild" value="{{ selected_guild or '' }}">
+                            <button class="btn btn-secondary btn-sm" type="submit">Hide</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="af-userbox">
+                    <div class="af-name">{{ p.b.display_name or p.b.username or p.b.user_id }}</div>
+                    <div class="af-id" data-copy="{{ p.b.user_id }}" title="Click to copy">{{ p.b.user_id }}</div>
+                    <div class="af-meta">
+                        <span><strong>{{ ((p.b.vc_minutes or 0) / 60)|round(1) }}h</strong> VC</span>
+                        <span><strong>{{ p.b.total_messages or 0 }}</strong> msgs</span>
+                        <span><strong>Lvl {{ p.b.level or 0 }}</strong></span>
+                        <span>Age <strong>{{ p.b_age }}</strong></span>
+                    </div>
+                    {% if p.b_blocks %}
+                    <div style="margin-top:0.45rem;">{% for b in p.b_blocks %}<span class="badge fail" style="font-size:0.65rem;">{{ b }}</span> {% endfor %}</div>
+                    {% endif %}
+                    <div class="af-actions">
+                        <a class="btn btn-warning btn-sm" href="{{ url_for('admin.block_user', user_id=p.b.user_id, prefill='vc') }}">Block VC</a>
+                        <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.block_user', user_id=p.b.user_id, prefill='leveling') }}">Block XP</a>
+                        <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.user_profile', user_id=p.b.user_id) }}">Profile</a>
+                        <form method="POST" action="{{ url_for('admin.antifarm_hide') }}" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="guild_id" value="{{ p.guild_id }}">
+                            <input type="hidden" name="user_id" value="{{ p.b.user_id }}">
+                            <input type="hidden" name="view" value="{{ view }}">
+                            <input type="hidden" name="selected_guild" value="{{ selected_guild or '' }}">
+                            <button class="btn btn-secondary btn-sm" type="submit">Hide</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <ul class="af-reasons">
+                {% for reason in p.reasons %}
+                <li>{{ reason }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="af-empty">No high-confidence VC mirror pairs found for this scope.</div>
+    {% endif %}
+</div>
+
+<div class="admin-card" style="margin-top:1rem;">
+    <div class="af-section-head">
+        <div>
+            <h2>Flagged users</h2>
+            <p>Users linked to a suspicious pair are shown here too (so the "main" account isn't hidden when only the alt looks obvious).</p>
+        </div>
+        <span class="badge {% if flagged %}warn{% else %}ok{% endif %}">{{ flagged|length }} shown</span>
+    </div>
+
+    {% if flagged %}
+        {% for u in flagged %}
+        <div class="af-usercard">
+            <div class="af-usercard-top">
+                <div class="af-user-main">
+                    <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-bottom:0.25rem;">
+                        <span class="af-pill {{ u.severity }}">{{ u.severity }} · {{ u.score }}</span>
+                        {% if u.pair_links %}<span class="af-pill pair">linked pair</span>{% endif %}
+                        {% if u.blocks %}{% for b in u.blocks %}<span class="badge fail" style="font-size:0.65rem;">{{ b }}</span>{% endfor %}{% endif %}
+                    </div>
+                    <div class="af-name">{{ u.display_name or u.username or u.user_id }}</div>
+                    <div class="af-id"><span data-copy="{{ u.user_id }}" title="Click to copy">{{ u.user_id }}</span> · guild <span class="mono">{{ u.guild_id }}</span></div>
+                    <div class="af-user-stats">
+                        <span><strong>{{ u.vc_hours }}h</strong> VC</span>
+                        <span><strong>{{ "{:,}".format(u.total_messages or 0) }}</strong> msgs</span>
+                        <span><strong>{{ "{:,}".format(u.total_xp or 0) }}</strong> XP</span>
+                        <span>Lvl <strong>{{ u.level }}</strong></span>
+                        <span>Age <strong>{{ u.account_age }}</strong></span>
+                        <span>24h <strong>{{ "{:,}".format(u.xp_1d) }}</strong> XP / <strong>{{ (u.vc_1d/60)|round(1) }}h</strong> VC</span>
+                        <span>7d <strong>{{ "{:,}".format(u.xp_7d) }}</strong> XP / <strong>{{ (u.vc_7d/60)|round(1) }}h</strong> VC</span>
+                    </div>
+                </div>
+                <div class="af-actions" style="margin-top:0;">
+                    <a class="btn btn-warning btn-sm" href="{{ url_for('admin.block_user', user_id=u.user_id, prefill='vc') }}">Block VC</a>
+                    <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.block_user', user_id=u.user_id, prefill='leveling') }}">Block XP</a>
+                    <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.user_profile', user_id=u.user_id) }}">Profile</a>
+                    <form method="POST" action="{{ url_for('admin.antifarm_hide') }}" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="guild_id" value="{{ u.guild_id }}">
+                        <input type="hidden" name="user_id" value="{{ u.user_id }}">
+                        <input type="hidden" name="view" value="{{ view }}">
+                        <input type="hidden" name="selected_guild" value="{{ selected_guild or '' }}">
+                        <button class="btn btn-secondary btn-sm" type="submit">Hide</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="af-flags">
+                {% for f in u.flags %}
+                <div class="af-flag">
+                    <div class="k">{{ f.kind }} · +{{ f.score }}</div>
+                    <div class="t">{{ f.label }}</div>
+                    <div class="d">{{ f.detail }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        {% if summary.flagged > summary.shown %}
+        <div class="muted" style="font-size:0.8rem; margin-top:0.5rem;">Showing {{ summary.shown }} of {{ summary.flagged }} flagged users. Increase "Max rows" to see more.</div>
+        {% endif %}
+    {% else %}
+        <div class="af-empty">No users flagged in this view. Try "All flags" or pick a specific guild.</div>
+    {% endif %}
+</div>
+
+<div class="admin-card" style="margin-top:1rem;">
+    <div class="af-section-head">
+        <div>
+            <h2>Hidden users</h2>
+            <p>Hidden users are removed from Anti-Farm results for that guild (use for known false positives).</p>
+        </div>
+        <span class="badge">{{ hidden_rows|length }}</span>
+    </div>
+    {% if hidden_rows %}
+        {% for h in hidden_rows %}
+        <div style="display:flex; justify-content:space-between; gap:0.75rem; align-items:center; padding:0.6rem 0; border-bottom:1px solid var(--border-light); flex-wrap:wrap;">
+            <div>
+                <div style="font-weight:600;">{{ h.display_name or h.username or h.user_id }}</div>
+                <div class="af-id">{{ h.user_id }} · guild {{ h.guild_id }}</div>
+            </div>
+            <form method="POST" action="{{ url_for('admin.antifarm_unhide') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="guild_id" value="{{ h.guild_id }}">
+                <input type="hidden" name="user_id" value="{{ h.user_id }}">
+                <input type="hidden" name="view" value="{{ view }}">
+                <input type="hidden" name="selected_guild" value="{{ selected_guild or '' }}">
+                <button class="btn btn-secondary btn-sm" type="submit">Unhide</button>
+            </form>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="af-empty">No hidden users.</div>
+    {% endif %}
+</div>
+
+<div class="admin-card" style="margin-top:1rem;">
+    <div class="af-section-head">
+        <div>
+            <h2>How to use this safely</h2>
+            <p>These are heuristics. Real people can idle in VC or chat a lot.</p>
+        </div>
+    </div>
+    <div class="af-note">
+        <p><strong>Main signal:</strong> near-constant VC presence (especially 16-24h/day over days). Exact VC-minute mirrors are only flagged when there is also a farming indicator (shell alt / message imbalance / young account / constant presence).</p>
+        <p><strong>Normal action for VC farming:</strong> use <code>Block VC</code> (blocks VC XP + VC minutes) instead of blocking all leveling. If a user is already blocked for VC/leveling, their VC signals are ignored by this page.</p>
+        <p><strong>Message farming:</strong> repetitive daily message counts (same exact count across many active days) are flagged as a bot/script signal.</p>
+        <p><strong>False positives:</strong> friends in VC, AFK channels, legit power users. Use <code>Hide</code> for known-safe users.</p>
+    </div>
+</div>
+{% endblock %}
