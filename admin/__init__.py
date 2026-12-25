@@ -58,6 +58,7 @@ def _inject():
 
 
 from . import (  # noqa: E402
+    antifarm,  # noqa: E402, F401
     api,  # noqa: E402, F401
     auth,  # noqa: E402, F401
     backups,  # noqa: E402, F401
