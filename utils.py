@@ -389,7 +389,7 @@ async def resolve_hidden(user_id, hidden):
     return bool(await asyncio.to_thread(get_user_pref, user_id, "default_hidden"))
 
 
-BLOCK_FEATURES = ("ai", "feedback", "leveling", "commands", "music")
+BLOCK_FEATURES = ("ai", "feedback", "leveling", "vc", "commands", "music")
 
 
 def get_block(user_id, feature):
